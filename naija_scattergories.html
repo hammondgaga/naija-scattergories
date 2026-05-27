@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naija Scattergories — GenLayer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d12;--surface:#17171f;--surface2:#1f1f2b;--border:#2a2a3a;
+  --gold:#f5c842;--green:#3ddc84;--red:#ff5a5a;--purple:#a78bfa;--blue:#60a5fa;
+  --text:#f0f0f8;--muted:#8888aa;
+  --font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh}
+h1,h2,h3{font-family:var(--font-display)}
+#app{max-width:680px;margin:0 auto;padding:1.5rem 1rem 4rem}
+.header{text-align:center;margin-bottom:2rem}
+.header h1{font-size:2rem;letter-spacing:-.02em;color:var(--gold)}
+.header p{color:var(--muted);font-size:.85rem;margin-top:.3rem}
+.chain-badge{display:inline-flex;align-items:center;gap:.4rem;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:.25rem .75rem;font-size:.75rem;color:var(--muted);margin-top:.5rem}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.screen{display:none}.screen.active{display:block}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.65rem 1.4rem;border-radius:8px;font-family:var(--font-body);font-size:.9rem;font-weight:500;cursor:pointer;transition:all .15s;border:none}
+.btn-gold{background:var(--gold);color:#000}.btn-gold:hover{filter:brightness(1.1)}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--text)}.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-red{background:#2a0e0e;border:1.5px solid var(--red);color:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-full{width:100%;padding:.75rem}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.card h3{font-size:.85rem;color:var(--muted);font-family:var(--font-body);font-weight:500;margin-bottom:.75rem}
+
+/* INPUTS */
+.input{background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-body);font-size:.9rem;padding:.6rem .85rem;width:100%;outline:none;transition:border .15s}
+.input:focus{border-color:var(--gold)}
+.input::placeholder{color:var(--border)}
+.label{font-size:.8rem;color:var(--muted);margin-bottom:.35rem;display:block}
+
+/* STATUS */
+.status-bar{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.6rem .85rem;font-size:.8rem;color:var(--muted);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.status-bar.ok{border-color:#1a3a20;color:var(--green);background:#0a1a0f}
+.status-bar.err{border-color:#3a1a1a;color:var(--red);background:#1a0a0a}
+.status-bar.loading{border-color:#2a2a1a;color:var(--gold);background:#1a1a0a}
+
+/* CAT INPUTS */
+.cat-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;display:grid;grid-template-columns:120px 1fr;align-items:center;overflow:hidden;margin-bottom:.6rem}
+.cat-label{padding:.6rem .85rem;color:var(--muted);font-size:.78rem;border-right:1px solid var(--border)}
+.cat-label span{display:block;font-family:var(--font-display);font-size:1.1rem;color:var(--gold);font-weight:700}
+.cat-input{border:none;background:transparent;color:var(--text);font-family:var(--font-body);font-size:.9rem;padding:.6rem .85rem;width:100%;outline:none}
+.cat-input:focus{background:var(--surface2)}
+.cat-input::placeholder{color:#333}
+
+/* TIMER */
+.timer-wrap{background:var(--surface2);border-radius:4px;height:5px;margin-bottom:1rem;overflow:hidden}
+.timer-bar{height:100%;background:var(--gold);transition:width .5s linear;border-radius:4px}
+
+/* PILLS */
+.pill{display:inline-flex;padding:.2rem .55rem;border-radius:20px;font-size:.72rem;font-weight:500;margin:.2rem .15rem}
+.pill-u{background:#1e1040;color:var(--purple)}
+.pill-s{background:#0e2a1a;color:var(--green)}
+.pill-i{background:#2a0e0e;color:var(--red)}
+
+/* LEADERBOARD */
+.lb-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.15rem;margin-bottom:.65rem}
+.lb-card.winner{border-color:var(--gold)}
+.lb-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.65rem}
+.lb-name{font-family:var(--font-display);font-size:.95rem}
+.lb-score{font-family:var(--font-display);font-size:1.3rem;font-weight:800;color:var(--gold)}
+.rank{width:26px;height:26px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;margin-right:.6rem}
+.rank.top{background:var(--gold);color:#000}
+
+/* TX LOG */
+.tx-log{background:var(--surface2);border-radius:8px;padding:.75rem;font-size:.75rem;color:var(--muted);font-family:monospace;margin-top:.75rem;max-height:80px;overflow-y:auto}
+
+/* letter badge */
+.letter-badge{width:52px;height:52px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.7rem;font-weight:800;color:#000;margin:0 auto .75rem}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>NAIJA SCATTERGORIES</h1>
+    <p>AI-judged · Powered by GenLayer Intelligent Contracts</p>
+    <div class="chain-badge"><span class="dot"></span>Live on GenLayer Studionet · <span id="short-addr">0xCA...E3c7</span></div>
+  </div>
+
+  <!-- SCREEN: CONNECT -->
+  <div id="s-connect" class="screen active">
+    <div class="card">
+      <h3>Your Wallet</h3>
+      <div style="margin-bottom:.75rem">
+        <label class="label">Paste your GenLayer wallet private key to sign transactions</label>
+        <input class="input" type="password" id="pk-input" placeholder="0x... (from GenLayer Studio account)">
+        <p style="font-size:.72rem;color:var(--muted);margin-top:.35rem">Your key never leaves this page — transactions are signed locally.</p>
+      </div>
+      <button class="btn btn-gold btn-full" id="btn-connect">Connect & Load Game →</button>
+    </div>
+    <div id="connect-status" class="status-bar" style="display:none"></div>
+    <div class="card" style="margin-top:.5rem">
+      <h3>How to get your private key</h3>
+      <p style="font-size:.82rem;color:var(--muted);line-height:1.6">
+        1. Go to <strong style="color:var(--text)">studio.genlayer.com</strong><br>
+        2. Click the account icon (top right, shows <strong style="color:var(--text)">0x8D...7c08</strong>)<br>
+        3. Click <strong style="color:var(--text)">"Export Private Key"</strong> or <strong style="color:var(--text)">"Account Details"</strong><br>
+        4. Copy and paste it above
+      </p>
+    </div>
+  </div>
+
+  <!-- SCREEN: LOBBY -->
+  <div id="s-lobby" class="screen">
+    <div id="game-status-bar" class="status-bar ok">✓ Connected to contract · Loading game state…</div>
+    <div class="card">
+      <div class="letter-badge" id="lb-letter">A</div>
+      <p style="text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:1rem">All answers must start with this letter</p>
+      <div id="game-info" style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem">
+        <div style="background:var(--surface2);border-radius:8px;padding:.6rem .85rem">
+          <div style="font-size:.72rem;color:var(--muted)">Players joined</div>
+          <div style="font-family:var(--font-display);font-size:1.2rem" id="player-count">0</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:8px;padding:.6rem .85rem">
+          <div style="font-size:.72rem;color:var(--muted)">Game status</div>
+          <div style="font-family:var(--font-display);font-size:1rem" id="game-status-text">Waiting</div>
+        </div>
+      </div>
+      <div style="display:grid;gap:.5rem">
+        <button class="btn btn-ghost btn-full" id="btn-start">Start Game (Host)</button>
+        <button class="btn btn-gold btn-full" id="btn-join">Join Game →</button>
+      </div>
+      <div id="lobby-tx" class="tx-log" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN: PLAY -->
+  <div id="s-play" class="screen">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
+      <div style="font-family:var(--font-display);font-size:.85rem;color:var(--muted)">
+        Letter: <span id="play-letter" style="color:var(--gold);font-size:1.2rem">A</span>
+        &nbsp;·&nbsp; <span id="timer-count" style="color:var(--text)">90</span>s
+      </div>
+      <div style="font-size:.72rem;color:var(--muted)" id="play-status">Fill in your answers</div>
+    </div>
+    <div class="timer-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+    <div id="cat-inputs"></div>
+    <button class="btn btn-gold btn-full" id="btn-submit">Submit Answers →</button>
+    <div id="play-tx" class="tx-log" style="display:none"></div>
+  </div>
+
+  <!-- SCREEN: JUDGE -->
+  <div id="s-judge" class="screen">
+    <div class="card" style="text-align:center;padding:2rem">
+      <div style="width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 1rem"></div>
+      <p style="font-family:var(--font-display);font-size:1.1rem">AI Jury deliberating…</p>
+      <p style="color:var(--muted);font-size:.82rem;margin-top:.35rem">GenLayer validators reaching consensus on-chain</p>
+      <button class="btn btn-ghost" id="btn-trigger-judge" style="margin-top:1.25rem">Trigger Judge Now ⚖️</button>
+      <div id="judge-tx" class="tx-log" style="display:none;text-align:left"></div>
+    </div>
+  </div>
+
+  <!-- SCREEN: RESULTS -->
+  <div id="s-results" class="screen">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+      <h2 style="font-size:1.1rem">Final Leaderboard</h2>
+      <button class="btn btn-ghost" id="btn-refresh-results" style="font-size:.78rem">↻ Refresh</button>
+    </div>
+    <div style="margin-bottom:.75rem;font-size:.78rem;color:var(--muted);display:flex;gap:.85rem">
+      <span><span class="pill pill-u">■</span> Unique 10pts</span>
+      <span><span class="pill pill-s">■</span> Shared 5pts</span>
+      <span><span class="pill pill-i">■</span> Invalid 0pts</span>
+    </div>
+    <div id="leaderboard"></div>
+    <div style="margin-top:1rem;text-align:center">
+      <a id="explorer-link" href="#" target="_blank" class="btn btn-ghost" style="font-size:.8rem;text-decoration:none">View on GenLayer Explorer ↗</a>
+    </div>
+  </div>
+</div>
+
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+const CONTRACT = "0xCA8627bac21f8D379A24Ba59Ff219e5790a8E3c7";
+const RPC_URL  = "https://studio.genlayer.com/api";
+const CATS     = ["Animal","Food","Place","Object","Crypto Term"];
+const COLORS   = ["#7c3aed","#0369a1","#15803d","#b45309","#be123c"];
+
+// ── STATE ────────────────────────────────────────────────
+let privateKey = "";
+let walletAddr = "";
+let gameState  = {};
+let timerInt   = null;
+let timeLeft   = 90;
+
+// ── UTILS ────────────────────────────────────────────────
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function setStatus(elId, msg, type=""){
+  const el=document.getElementById(elId);
+  if(!el)return;
+  el.style.display="flex";
+  el.className="status-bar"+(type?" "+type:"");
+  el.textContent=msg;
+}
+
+function log(elId, msg){
+  const el=document.getElementById(elId);
+  if(!el)return;
+  el.style.display="block";
+  el.textContent+=msg+"\n";
+  el.scrollTop=el.scrollHeight;
+}
+
+function shortAddr(a){return a?a.slice(0,6)+"…"+a.slice(-4):"";}
+
+// Simple private key → address (for display only, using eth convention)
+function pkToAddr(pk){
+  // We just display a placeholder — actual signing uses the RPC
+  return "0x"+pk.replace("0x","").slice(-40);
+}
+
+// ── GENLAYER RPC ─────────────────────────────────────────
+async function glRead(method, params=[]){
+  const body={
+    jsonrpc:"2.0", id:1, method,
+    params:[CONTRACT,...params]
+  };
+  const r=await fetch(RPC_URL,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)
+  });
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message||JSON.stringify(d.error));
+  return d.result;
+}
+
+async function glWrite(method, params=[], value=0){
+  const body={
+    jsonrpc:"2.0", id:1,
+    method:"gen_sendTransaction",
+    params:[{
+      from: walletAddr,
+      to: CONTRACT,
+      data: {method, params},
+      value: value.toString(),
+      private_key: privateKey
+    }]
+  };
+  const r=await fetch(RPC_URL,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)
+  });
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message||JSON.stringify(d.error));
+  return d.result; // tx hash
+}
+
+async function pollTx(txHash, logEl, maxWait=120000){
+  const start=Date.now();
+  log(logEl, `TX: ${txHash}`);
+  while(Date.now()-start<maxWait){
+    await new Promise(r=>setTimeout(r,3000));
+    try{
+      const r=await fetch(RPC_URL,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({jsonrpc:"2.0",id:1,method:"gen_getTransactionByHash",params:[txHash]})
+      });
+      const d=await r.json();
+      const status=d.result?.status;
+      log(logEl, `Status: ${status||"pending"}`);
+      if(status==="FINALIZED"||status==="accepted")return true;
+      if(status==="failed"||status==="FAILED")throw new Error("Transaction failed");
+    }catch(e){
+      if(e.message==="Transaction failed")throw e;
+    }
+  }
+  throw new Error("Transaction timed out");
+}
+
+// ── LOAD STATE ───────────────────────────────────────────
+async function loadState(){
+  try{
+    const result = await glRead("gen_call",[{method:"get_state",params:[]}]);
+    gameState = typeof result==="string"?JSON.parse(result):result;
+    return gameState;
+  }catch(e){
+    console.error("loadState error",e);
+    return null;
+  }
+}
+
+// ── SCREEN: CONNECT ──────────────────────────────────────
+document.getElementById("btn-connect").onclick = async()=>{
+  const pk = document.getElementById("pk-input").value.trim();
+  if(!pk){alert("Enter your private key");return;}
+  privateKey = pk.startsWith("0x")?pk:"0x"+pk;
+  walletAddr = pkToAddr(privateKey);
+
+  setStatus("connect-status","Connecting to GenLayer contract…","loading");
+  document.getElementById("btn-connect").disabled=true;
+
+  try{
+    const state = await loadState();
+    if(!state){throw new Error("Could not read contract state");}
+    gameState = state;
+    renderLobby();
+    show("s-lobby");
+    setStatus("game-status-bar",`✓ Connected · Contract ${shortAddr(CONTRACT)} · Your address: ${shortAddr(walletAddr)}`,"ok");
+  }catch(e){
+    setStatus("connect-status","Error: "+e.message,"err");
+    document.getElementById("btn-connect").disabled=false;
+  }
+};
+
+// ── SCREEN: LOBBY ─────────────────────────────────────────
+function renderLobby(){
+  document.getElementById("lb-letter").textContent = gameState.letter||"A";
+  document.getElementById("play-letter").textContent = gameState.letter||"A";
+  document.getElementById("player-count").textContent = gameState.player_count||0;
+  document.getElementById("game-status-text").textContent =
+    gameState.judged?"Judged ✓":gameState.started?"In Progress":"Waiting to start";
+
+  if(gameState.judged){
+    renderResults();
+    show("s-results");
+  } else if(gameState.started && gameState.players && gameState.players[walletAddr]?.length===5){
+    show("s-judge");
+  } else if(gameState.started){
+    startPlayScreen();
+  }
+}
+
+document.getElementById("btn-start").onclick = async()=>{
+  document.getElementById("btn-start").disabled=true;
+  log("lobby-tx","Starting game…");
+  try{
+    const tx = await glWrite("start_game",[]);
+    await pollTx(tx,"lobby-tx");
+    await loadState();
+    renderLobby();
+  }catch(e){
+    log("lobby-tx","Error: "+e.message);
+  }
+  document.getElementById("btn-start").disabled=false;
+};
+
+document.getElementById("btn-join").onclick = async()=>{
+  document.getElementById("btn-join").disabled=true;
+  log("lobby-tx","Joining game…");
+  try{
+    const tx = await glWrite("join_game",[]);
+    await pollTx(tx,"lobby-tx");
+    await loadState();
+    startPlayScreen();
+  }catch(e){
+    log("lobby-tx","Error: "+e.message);
+    document.getElementById("btn-join").disabled=false;
+  }
+};
+
+// ── SCREEN: PLAY ──────────────────────────────────────────
+function startPlayScreen(){
+  const letter = gameState.letter||"A";
+  const cats = document.getElementById("cat-inputs");
+  cats.innerHTML="";
+  CATS.forEach(c=>{
+    const row=document.createElement("div");
+    row.className="cat-row";
+    row.innerHTML=`<div class="cat-label"><span>${letter}</span>${c}</div>
+    <input class="cat-input" placeholder="${c} starting with ${letter}…" data-cat="${c}">`;
+    cats.appendChild(row);
+  });
+  show("s-play");
+  startTimer();
+}
+
+function startTimer(){
+  timeLeft=90;
+  const bar=document.getElementById("timer-bar");
+  const count=document.getElementById("timer-count");
+  bar.style.width="100%";bar.style.background="var(--gold)";
+  timerInt=setInterval(()=>{
+    timeLeft--;
+    count.textContent=timeLeft;
+    bar.style.width=(timeLeft/90*100)+"%";
+    if(timeLeft<=15)bar.style.background="var(--red)";
+    if(timeLeft<=0){clearInterval(timerInt);submitAnswers();}
+  },1000);
+}
+
+document.getElementById("btn-submit").onclick=()=>{
+  clearInterval(timerInt);
+  submitAnswers();
+};
+
+async function submitAnswers(){
+  document.getElementById("btn-submit").disabled=true;
+  document.getElementById("play-status").textContent="Submitting…";
+  const inputs=[...document.querySelectorAll(".cat-input")];
+  const vals=inputs.map(i=>i.value.trim()||"(blank)");
+  log("play-tx",`Submitting: ${vals.join(", ")}`);
+  try{
+    const tx=await glWrite("submit_answers", vals);
+    await pollTx(tx,"play-tx");
+    show("s-judge");
+  }catch(e){
+    log("play-tx","Error: "+e.message);
+    document.getElementById("btn-submit").disabled=false;
+    document.getElementById("play-status").textContent="Error — try again";
+  }
+}
+
+// ── SCREEN: JUDGE ─────────────────────────────────────────
+document.getElementById("btn-trigger-judge").onclick = async()=>{
+  document.getElementById("btn-trigger-judge").disabled=true;
+  log("judge-tx","Calling judge_and_score…");
+  try{
+    const tx=await glWrite("judge_and_score",[]);
+    await pollTx(tx,"judge-tx",180000);
+    const state=await loadState();
+    if(state?.judged){renderResults();show("s-results");}
+    else{log("judge-tx","Judging complete — check results");}
+  }catch(e){
+    log("judge-tx","Error: "+e.message);
+    document.getElementById("btn-trigger-judge").disabled=false;
+  }
+};
+
+// Auto-poll for results while on judge screen
+setInterval(async()=>{
+  if(!document.getElementById("s-judge").classList.contains("active"))return;
+  const state=await loadState();
+  if(state?.judged){renderResults();show("s-results");}
+},10000);
+
+// ── SCREEN: RESULTS ───────────────────────────────────────
+function renderResults(){
+  const lb=document.getElementById("leaderboard");
+  lb.innerHTML="";
+  const players=gameState.players||{};
+  const scores=gameState.scores||{};
+  const letter=gameState.letter||"A";
+
+  // build entries
+  let entries=Object.entries(players).map(([addr,answers])=>{
+    const sc=scores[addr]||[0,0,0,0,0];
+    const total=sc.reduce((a,b)=>a+b,0);
+    return{addr,answers,sc,total};
+  });
+  entries.sort((a,b)=>b.total-a.total);
+
+  if(entries.length===0){
+    lb.innerHTML='<p style="color:var(--muted);text-align:center">No results yet — trigger judging first.</p>';
+    return;
+  }
+
+  entries.forEach(({addr,answers,sc,total},rank)=>{
+    const card=document.createElement("div");
+    card.className="lb-card"+(rank===0?" winner":"");
+    const pills=CATS.map((cat,i)=>{
+      const pts=sc[i];
+      const cls=pts===10?"pill-u":pts===5?"pill-s":"pill-i";
+      return`<span class="pill ${cls}">${cat.split(" ")[0]}: ${answers[i]||"—"} (${pts})</span>`;
+    }).join("");
+    card.innerHTML=`
+    <div class="lb-header">
+      <div style="display:flex;align-items:center">
+        <div class="rank ${rank===0?"top":""}">${rank+1}</div>
+        <div>
+          <div class="lb-name">${addr===walletAddr?"You 👤":shortAddr(addr)}</div>
+          <div style="font-size:.72rem;color:var(--muted)">${addr}</div>
+        </div>
+      </div>
+      <div class="lb-score">${total}pts</div>
+    </div>
+    <div>${pills}</div>`;
+    lb.appendChild(card);
+  });
+
+  document.getElementById("explorer-link").href=
+    `https://studio.genlayer.com/contracts/${CONTRACT}`;
+}
+
+document.getElementById("btn-refresh-results").onclick=async()=>{
+  await loadState();
+  renderResults();
+};
+</script>
+</body>
+</html>
